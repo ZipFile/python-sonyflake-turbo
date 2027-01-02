@@ -18,7 +18,9 @@ build: bool = get_bool("BUILD", True)
 build_required: bool = get_bool("BUILD_REQUIRED", False)
 options: Dict[str, Any] = {}
 define_macros: List[Tuple[str, Optional[str]]] = []
-py_limited_api: bool = not sysconfig.get_config_var("Py_GIL_DISABLED")
+free_threaded: bool = bool(sysconfig.get_config_var("Py_GIL_DISABLED"))
+abi3t: bool = free_threaded and sys.version_info >= (3, 15)
+py_limited_api: bool = not free_threaded or abi3t
 cflags: List[str] = []
 
 if sys.implementation.name != "cpython":
@@ -36,11 +38,20 @@ else:
     cflags.append("-Werror")
 
 if py_limited_api:
-    options["bdist_wheel"] = {"py_limited_api": "cp310"}
-    define_macros.append(("Py_LIMITED_API", "0x030a00f0"))
+    if abi3t:
+        tag = "cp315"
+
+        define_macros.append(("Py_TARGET_ABI3T", "0x030f0000"))
+        define_macros.append(("Py_LIMITED_API", "0x030f0000"))
+    else:
+        tag = "cp312"
+
+        define_macros.append(("Py_LIMITED_API", "0x030c0000"))
+
+    options["bdist_wheel"] = {"py_limited_api": tag}
 
 
-setup_kwargs = {
+setup_kwargs: dict[str, Any] = {
     "options": options,
     "ext_modules": [
         Extension(

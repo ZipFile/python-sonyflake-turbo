@@ -32,12 +32,42 @@ PyModuleDef_Slot sonyflake_slots[] = {
 #if !defined(Py_LIMITED_API) || Py_LIMITED_API+0 >= 0x030c0000
 	{Py_mod_multiple_interpreters, Py_MOD_PER_INTERPRETER_GIL_SUPPORTED},
 #endif
-#if !defined(Py_LIMITED_API) && defined(Py_GIL_DISABLED)
+#if defined(Py_TARGET_ABI3T) || (!defined(Py_LIMITED_API) && defined(Py_GIL_DISABLED))
 	{Py_mod_gil, Py_MOD_GIL_NOT_USED},
 #endif
 	{0, NULL}
 };
 
+#ifdef Py_TARGET_ABI3T
+PyABIInfo_VAR(sonyflake_abi_info);
+
+static PySlot sonyflake_export_slots[] = {
+	PySlot_STATIC_DATA(Py_mod_abi, &sonyflake_abi_info),
+	PySlot_STATIC_DATA(Py_mod_name, MODULE_NAME),
+	PySlot_STATIC_DATA(Py_mod_doc, ""),
+	PySlot_SIZE(Py_mod_state_size, sizeof(struct sonyflake_module_state)),
+	PySlot_STATIC_DATA(Py_mod_slots, sonyflake_slots),
+	PySlot_FUNC(Py_mod_state_traverse, sonyflake_module_traverse),
+	PySlot_FUNC(Py_mod_state_clear, sonyflake_module_clear),
+	PySlot_FUNC(Py_mod_state_free, sonyflake_module_free),
+	PySlot_END
+};
+
+PyMODEXPORT_FUNC
+PyModExport__sonyflake(void)
+{
+	return sonyflake_export_slots;
+}
+
+#ifdef _WIN32
+PyMODINIT_FUNC
+PyInit__sonyflake(void)
+{
+	PyErr_SetString(PyExc_SystemError, "PyInit called for module with PyModExport");
+	return NULL;
+}
+#endif
+#else
 struct PyModuleDef sonyflake_module = {
 	PyModuleDef_HEAD_INIT,
 	.m_name = MODULE_NAME,
@@ -54,6 +84,7 @@ PyInit__sonyflake(void)
 {
 	return PyModuleDef_Init(&sonyflake_module);
 }
+#endif
 
 static int sonyflake_exec(PyObject *module) {
 	struct sonyflake_module_state *state = PyModule_GetState(module);

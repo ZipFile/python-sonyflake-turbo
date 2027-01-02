@@ -4,13 +4,24 @@
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 #include "machine_ids.h"
 
 struct machine_id_lcg_state {
+#ifndef Py_TARGET_ABI3T
 	PyObject_HEAD
+#endif
 	atomic_uint machine_id;
 };
+
+static inline struct machine_id_lcg_state *machine_id_lcg_data(PyObject *obj) {
+#ifdef Py_TARGET_ABI3T
+	return PyObject_GetTypeData(obj, Py_TYPE(obj));
+#else
+	return (struct machine_id_lcg_state *) obj;
+#endif
+}
 
 int cmp_machine_ids(const void *a, const void *b) {
 	return (*(uint16_t *)a - *(uint16_t *)b);
@@ -49,15 +60,17 @@ static PyObject *machine_id_lcg_new(PyTypeObject *type, PyObject *args, PyObject
 
 	assert(tp_alloc != NULL);
 
-	struct machine_id_lcg_state *self = (void *) tp_alloc(type, 0);
+	PyObject *obj = tp_alloc(type, 0);
 
-	if (!self) {
+	if (!obj) {
 		return NULL;
 	}
 
+	struct machine_id_lcg_state *self = machine_id_lcg_data(obj);
+
 	atomic_init(&self->machine_id, seed);
 
-	return (PyObject *) self;
+	return obj;
 }
 
 static void machine_id_lcg_dealloc(PyObject *self) {
@@ -70,18 +83,20 @@ static void machine_id_lcg_dealloc(PyObject *self) {
 	Py_DECREF(tp);
 }
 
-static PyObject *machine_id_lcg_next(struct machine_id_lcg_state *self) {
-	return PyLong_FromLong(machine_id_lcg_atomic(&self->machine_id));
+static PyObject *machine_id_lcg_next(PyObject *self) {
+	struct machine_id_lcg_state *state = machine_id_lcg_data(self);
+	return PyLong_FromLong(machine_id_lcg_atomic(&state->machine_id));
 }
 
-static PyObject *machine_id_lcg_repr(struct machine_id_lcg_state *self) {
+static PyObject *machine_id_lcg_repr(PyObject *self) {
+	struct machine_id_lcg_state *state = machine_id_lcg_data(self);
 	return PyUnicode_FromFormat(
 		"MachineIDLCG(%u)",
-		atomic_load_explicit(&self->machine_id, memory_order_relaxed)
+		atomic_load_explicit(&state->machine_id, memory_order_relaxed)
 	);
 }
 
-static PyObject *machine_id_lcg_call(struct machine_id_lcg_state *self, PyObject *Py_UNUSED(args), PyObject *Py_UNUSED(kwargs)) {
+static PyObject *machine_id_lcg_call(PyObject *self, PyObject *Py_UNUSED(args), PyObject *Py_UNUSED(kwargs)) {
 	return machine_id_lcg_next(self);
 }
 
@@ -107,7 +122,11 @@ PyType_Slot machine_id_lcg_slots[] = {
 
 PyType_Spec machine_id_lcg_spec = {
 	.name = MODULE_NAME ".MachineIDLCG",
+#ifdef Py_TARGET_ABI3T
+	.basicsize = -(int) sizeof(struct machine_id_lcg_state),
+#else
 	.basicsize = sizeof(struct machine_id_lcg_state),
+#endif
 	.flags = Py_TPFLAGS_DEFAULT,
 	.slots = machine_id_lcg_slots,
 };

@@ -1,12 +1,6 @@
 from threading import Lock
 from time import sleep, time, time_ns
-from typing import overload
-
-try:
-    from typing import Self
-except ImportError:  # pragma: no cover
-    from typing_extensions import Self
-
+from typing import Self, overload
 
 SONYFLAKE_EPOCH = 1409529600  # 2014-09-01 00:00:00 UTC
 SONYFLAKE_SEQUENCE_BITS = 8

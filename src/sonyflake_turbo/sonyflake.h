@@ -13,12 +13,15 @@
 #define SONYFLAKE_MACHINE_ID_OFFSET SONYFLAKE_SEQUENCE_BITS
 #define SONYFLAKE_TIME_OFFSET (SONYFLAKE_MACHINE_ID_BITS + SONYFLAKE_SEQUENCE_BITS)
 
+typedef uint16_t machine_id;
 typedef uint64_t sonyflake_time;
 struct sonyflake_state;
 extern PyType_Slot sonyflake_type_slots[];
 extern PyType_Spec sonyflake_type_spec;
 extern PyModuleDef_Slot sonyflake_slots[];
+#ifndef Py_TARGET_ABI3T
 extern struct PyModuleDef sonyflake_module;
+#endif
 
 static const struct timespec default_start_time = {
 	.tv_sec = SONYFLAKE_EPOCH,

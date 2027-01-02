@@ -12,4 +12,6 @@ struct sonyflake_module_state {
 	PyObject *sleep_wrapper_cls;
 };
 
+#ifndef Py_TARGET_ABI3T
 extern struct PyModuleDef sonyflake_module;
+#endif

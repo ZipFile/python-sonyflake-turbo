@@ -1,11 +1,15 @@
+import os
 import signal
+import subprocess
+import sys
 import sysconfig
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from time import perf_counter, sleep, time
+from typing import Any, Callable
 
-from pytest import mark, raises
+from pytest import fixture, mark, param, raises
 
 from sonyflake_turbo._sonyflake import MachineIDLCG as CMachineIDLCG
 from sonyflake_turbo._sonyflake import SonyFlake as CSonyFlake
@@ -154,6 +158,83 @@ def test_c_sonyflake_sigusr() -> None:
 
     assert len(ids) == 50000
     assert (b - a) > 1  # should take roughly 1.9sec
+
+
+def test_c_sonyflake_double_init() -> None:
+    sf = CSonyFlake(1, start_time=START_TIME)
+
+    with raises(RuntimeError, match="already initialized"):
+        sf.__init__(2)  # type: ignore[misc]
+
+
+@mark.parametrize(
+    "action",
+    [
+        param(lambda sf: next(sf), id="next"),
+        param(lambda sf: sf(3), id="call"),
+        param(lambda sf: sf._raw(None), id="raw_none"),
+        param(lambda sf: sf._raw(3), id="raw_n"),
+        param(lambda sf: repr(sf), id="repr"),
+    ],
+)
+def test_c_sonyflake_not_initialized(action: Callable[[CSonyFlake], Any]) -> None:
+    sf = CSonyFlake.__new__(CSonyFlake)
+
+    with raises(RuntimeError, match="not initialized"):
+        action(sf)
+
+
+class TestMemoryManagement:
+    @fixture
+    def sf(self) -> CSonyFlake:
+        return CSonyFlake(0x0000, 0x7F7F, 0xFFFF, start_time=START_TIME)
+
+    @mark.parametrize("n", [0, 3])
+    @mark.parametrize("raw", [False, True], ids=["call", "raw"])
+    def test_multiple_refcount(self, n: int, raw: bool, sf: CSonyFlake) -> None:
+        if raw:
+            result = sf._raw(n)
+            ids, duration = result
+
+            assert sys.getrefcount(result) == 1
+
+            del result
+
+            assert sys.getrefcount(duration) == 1
+        else:
+            ids = sf(n)
+
+        assert len(ids) == n
+        assert sys.getrefcount(ids) == 1
+        assert sum(map(sys.getrefcount, ids)) == n * 2
+
+    @mark.parametrize("raw", [False, True])
+    def test_single_refcount(self, raw: bool, sf: CSonyFlake) -> None:
+        id_ = sf._raw(None) if raw else next(sf)
+
+        assert sys.getrefcount(id_) == 1
+
+    def test_cached_repr(self, sf: CSonyFlake) -> None:
+        assert repr(sf) is repr(sf)
+
+
+@mark.skipif(
+    not sysconfig.get_config_var("Py_GIL_DISABLED"),
+    reason="Requires Python with GIL disabled",
+)
+def test_c_import_keeps_gil_disabled() -> None:
+    env = os.environ.copy()
+    env.pop("PYTHON_GIL", None)
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; assert not sys._is_gil_enabled(); "
+            "import sonyflake_turbo._sonyflake; assert not sys._is_gil_enabled()",
+        ],
+        env=env,
+        check=True,
+    )
 
 
 @mark.skipif(

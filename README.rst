@@ -85,21 +85,25 @@ in parallel, but by doing so we ensure produced IDs are always monotonically
 increasing (per generator instance) and avoid potential concurrency issues
 (by not doing concurrency).
 
-Few other features in comparison to other SonyFlake implementations found in
-the wild:
+Packaging Specifics
+-------------------
 
-* Optional C extension module, for extra performance in CPython.
-* Async-framework-agnostic wrapper.
-* Thread-safe. Also has free-threading/nogil support [#]_.
+This implementation comes with optional C extension module, for extra
+performance in CPython. Works on every major platform (Linux, Mac, Windows).
+If interpreter version is not CPython or you're building from source without
+any build toolchain, it will fallback to pure-python implementation.
+
+Extension module is thread-safe and comes with free-threading/nogil support.
+
+Binary wheels are published with `cp312-abi3` and `cp315-abi3.abi3t` tags.
+For source-only mode `py3-none-any` are available too.
 
 .. note::
 
-    Safe for concurrent use; internal locking ensures correctness. Sleeps are
-    always done after internal state updates.
-
-.. [#] "nogil" wheels are not published to PyPi, you have to install this
-       package with ``--no-binary sonyflake-turbo`` flag.
-.. _Locks: https://docs.python.org/3/library/threading.html#lock-objects
+    If you want to skip build even if you have compiler toolchain available,
+    `export SONYFLAKE_TURBO_BUILD=0`. And opposite, if you want to force
+    extension to build, do `export SONYFLAKE_TURBO_BUILD_REQUIRED=1` and
+    `export SONYFLAKE_TURBO_BUILD=1`.
 
 Machine IDs
 -----------

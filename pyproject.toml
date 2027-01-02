@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=70.1"]
+requires = ["setuptools>=84.2.1"]
 
 [project]
 name = "sonyflake-turbo"
@@ -9,7 +9,7 @@ authors = [
 ]
 description = "A Sonyflake implementation optimized for extreme usages."
 readme = "README.rst"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 keywords = ["sonyflake"]
 license = "BSD-2-Clause"
 classifiers = [
@@ -19,9 +19,6 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: CPython",
     "Programming Language :: Python :: Free Threading :: 2 - Beta",
     "Intended Audience :: Developers",
-]
-dependencies = [
-    "typing_extensions; python_version < '3.11'",
 ]
 
 [project.urls]
@@ -59,7 +56,7 @@ max-line-length = 88
 
 [tool.black]
 line-length = 88
-target-version = ["py310", "py311", "py312", "py313", "py314"]
+target-version = ["py312", "py313", "py314", "py315"]
 
 [tool.mypy]
 strict = true
@@ -67,7 +64,7 @@ warn_unused_configs = true
 
 [tool.cibuildwheel]
 test-command = "pytest --import-mode=importlib -p no:cacheprovider {project}/tests"
-test-requires = ["pytest", "pytest-cov", "pytest-asyncio", "pytest-trio"]
+test-requires = ["pytest", "pytest-cov", "pytest-asyncio", "pytest-trio", "setuptools>=84.2.1"]
 
 [tool.cibuildwheel.environment]
 SONYFLAKE_TURBO_BUILD_REQUIRED = "1"
