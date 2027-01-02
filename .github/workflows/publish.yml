@@ -13,7 +13,7 @@ on:
 jobs:
   build-sdist:
     name: Build source tarball
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       SONYFLAKE_TURBO_BUILD: "0"
     steps:
@@ -35,7 +35,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-14, windows-2025]
+        os: [ubuntu-26.04, ubuntu-26.04-arm, macos-15, windows-2025, windows-11-arm]
     env:
       CIBW_SKIP: "cp3??t-*"
       CIBW_ENVIRONMENT: >-
